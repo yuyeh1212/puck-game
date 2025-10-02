@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pong Game</title>
+    <title>Puck Game</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
@@ -12,10 +12,19 @@
       <div class="board b2"></div>
       <div class="ball"></div>
       <div class="info">
-        <h2 class="infoText">Start Game</h2>
-        <button class="start" onclick="game.stratGame()">Start</button>
+        <h2 class="infoText">Puck Game</h2>
+        <button class="start">開始遊戲</button>
+        <div class="difficulty-selector">
+          <button class="difficulty-btn" data-level="easy">簡單</button>
+          <button class="difficulty-btn active" data-level="medium">
+            普通
+          </button>
+          <button class="difficulty-btn" data-level="hard">困難</button>
+        </div>
+        <div class="controls">使用 ← → 方向鍵控制</div>
       </div>
       <div class="grade">0</div>
+      <div class="difficulty">難度: 普通</div>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
