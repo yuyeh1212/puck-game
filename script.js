@@ -122,12 +122,22 @@ class Game {
       hard: { speed: 11, reaction: 0.8 },
     };
 
+    this.matchFormat = "bo3";
+    this.formats = {
+      bo3: { winsNeeded: 2 },
+      bo5: { winsNeeded: 3 },
+    };
+    this.roundWins = { player: 0, cpu: 0 };
+    this.round = 1;
+    this.state = "idle"; // idle | round-transition | match-over
+
     this.ball = new Ball();
     this.board1 = new Board({ x: 200, y: 30 }, ".b1"); // AI
     this.board2 = new Board({ x: 200, y: 455 }, ".b2"); // Player
 
     this.initControls();
     this.initDifficulty();
+    this.initMatchFormat();
   }
 
   initControls() {
@@ -142,7 +152,13 @@ class Game {
     });
 
     document.querySelector(".start").addEventListener("click", () => {
-      this.startGame();
+      if (this.state === "idle") {
+        this.startMatch();
+      } else if (this.state === "round-transition") {
+        this.beginRound();
+      } else if (this.state === "match-over") {
+        this.resetToIdle();
+      }
     });
   }
 
@@ -160,11 +176,35 @@ class Game {
     });
   }
 
-  startGame() {
+  initMatchFormat() {
+    document.querySelectorAll(".format-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        document
+          .querySelectorAll(".format-btn")
+          .forEach((b) => b.classList.remove("active"));
+        e.target.classList.add("active");
+        this.matchFormat = e.target.dataset.format;
+      });
+    });
+  }
+
+  startMatch() {
+    this.roundWins = { player: 0, cpu: 0 };
+    this.round = 1;
+    document.querySelector(".scoreboard").style.display = "flex";
+    this.updateScoreboard();
+    this.beginRound();
+  }
+
+  beginRound() {
+    this.state = "playing";
     this.score = 0;
     this.ball.init();
+    this.board1.position.x = 200;
+    this.board2.position.x = 200;
     document.querySelector(".start").style.display = "none";
     document.querySelector(".difficulty-selector").style.display = "none";
+    document.querySelector(".format-selector").style.display = "none";
     document.querySelector(".controls").style.display = "none";
 
     let countdown = 3;
@@ -212,12 +252,14 @@ class Game {
         this.score += 10;
       }
 
-      // 遊戲結束判定
+      // 回合結束判定
       if (this.ball.position.y <= 0) {
-        this.endGame("🎉 你贏了！");
+        this.endRound(true);
+        return;
       }
       if (this.ball.position.y >= 500 - this.ball.size.height) {
-        this.endGame("😢 你輸了！");
+        this.endRound(false);
+        return;
       }
 
       this.board1.update();
@@ -228,14 +270,60 @@ class Game {
     }, 1000 / 60); // 60 FPS
   }
 
-  endGame(result) {
+  endRound(playerWon) {
     clearInterval(this.timer);
+
+    if (playerWon) {
+      this.roundWins.player++;
+    } else {
+      this.roundWins.cpu++;
+    }
+    this.updateScoreboard();
+
+    const winsNeeded = this.formats[this.matchFormat].winsNeeded;
+    if (this.roundWins.player >= winsNeeded || this.roundWins.cpu >= winsNeeded) {
+      this.endMatch(this.roundWins.player >= winsNeeded);
+      return;
+    }
+
+    this.round++;
+    this.state = "round-transition";
     document.querySelector(".info").style.display = "flex";
     document.querySelector(".start").style.display = "block";
-    document.querySelector(".difficulty-selector").style.display = "flex";
+    document.querySelector(".start").textContent = "下一回合";
+    document.querySelector(".infoText").innerHTML =
+      (playerWon ? "🎉 你贏了這一回合！" : "😢 你輸了這一回合！") +
+      `<br>YOU ${this.roundWins.player} : ${this.roundWins.cpu} CPU`;
+  }
+
+  endMatch(playerWonMatch) {
+    this.state = "match-over";
+    document.querySelector(".info").style.display = "flex";
+    document.querySelector(".start").style.display = "block";
+    document.querySelector(".start").textContent = "重新開始";
     document.querySelector(".controls").style.display = "block";
     document.querySelector(".infoText").innerHTML =
-      result + "<br>分數: " + this.score;
+      (playerWonMatch ? "🏆 恭喜你贏得整場比賽！" : "💔 你輸掉了整場比賽") +
+      `<br>YOU ${this.roundWins.player} : ${this.roundWins.cpu} CPU`;
+  }
+
+  resetToIdle() {
+    this.state = "idle";
+    document.querySelector(".start").textContent = "開始遊戲";
+    document.querySelector(".difficulty-selector").style.display = "flex";
+    document.querySelector(".format-selector").style.display = "flex";
+    document.querySelector(".controls").style.display = "block";
+    document.querySelector(".scoreboard").style.display = "none";
+    document.querySelector(".infoText").textContent = "Puck Game";
+  }
+
+  updateScoreboard() {
+    document.querySelector(".score-player").textContent =
+      "YOU " + this.roundWins.player;
+    document.querySelector(".score-cpu").textContent =
+      this.roundWins.cpu + " CPU";
+    document.querySelector(".score-round-label").textContent =
+      "Round " + this.round;
   }
 }
 
